@@ -135,7 +135,7 @@ dotnet test --project .\Regression.Test\Regression.Test.csproj -c Debug --no-bui
 
 * `global.json` opts `dotnet test` into Microsoft.Testing.Platform, which xUnit v3 requires on the .NET 10 SDK. It does not pin an SDK version.
 * Run one class or test with `--filter-class Regression.Test.QueryTests` or `--filter-method Regression.Test.TransactionTests.SaveTest`.
-* `RunRegressionTest.ps1` writes `TestResults\TestResult.xml`, which `XUnitSummary.ps1` summarizes.
+* `RunRegressionTest.ps1` builds, runs the tests, and writes a TRX report to `TestResults\TestResult.xml` (`--report-xunit-trx`), which `XUnitSummary.ps1` summarizes.
 * Some transaction tests change seed rows. Rebuild, or rerun `Reload-Tables.ps1` and rebuild, before rerunning them.
 * The connection string uses `Mode=ReadWrite`, so a missing database file fails the tests instead of silently creating an empty database.
 

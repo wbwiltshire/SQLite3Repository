@@ -49,7 +49,7 @@ dotnet test --project .\Regression.Test\Regression.Test.csproj -c Debug --no-bui
 - `QueryTests` and `TransactionTests` share one xUnit collection fixture. Avoid adding parallel stateful tests or changing the fixture to hide live database dependencies.
 - `AddTest`, `UpdateTest`, `DeleteTest`, and `SaveTest` mutate seed records and fail on a rerun until the output database is restored. New tests should be rerunnable (roll back, or restore what they change).
 - Update [TestMatrix.md](Regression.Test/TestMatrix.md) when adding or removing repository behavior coverage.
-- [RunRegressionTest.ps1](RunRegressionTest.ps1) builds and runs the net10.0 test assembly with `dotnet vstest`, writing `TestResults\TestResult.xml` for [XUnitSummary.ps1](XUnitSummary.ps1). Prefer direct `dotnet test` commands.
+- [RunRegressionTest.ps1](RunRegressionTest.ps1) builds and runs the tests with `dotnet test`, using xUnit v3's built-in TRX report (`--report-xunit-trx`) to write `TestResults\TestResult.xml` for [XUnitSummary.ps1](XUnitSummary.ps1). Prefer direct `dotnet test` commands for focused runs.
 
 ## SQL and Safety
 
