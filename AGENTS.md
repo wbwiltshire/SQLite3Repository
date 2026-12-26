@@ -1,5 +1,8 @@
 # SQLite3Repository Agent Instructions
 
+Project-specific rules. General working rules (plan first, no new packages or target changes without asking, stay in scope,
+tests before "done", parameterized SQL, git flow) are shared; Claude loads them from `~/.claude`.
+
 ## Project
 
 - Reference C# / .NET repository-pattern implementation using synchronous ADO.NET and `Microsoft.Data.Sqlite` against a SQLite3 database file.
@@ -19,7 +22,7 @@
 - Keep paging and sorting coupled through `IPager`. Paged SQL uses the `@orderBy` token plus `@pageSize`/`@offset` parameters; sort columns are allowlisted by each repository's `SortColumns` rather than interpolated directly.
 - SQLite3 has no stored procedures. All commands are parameterized `CommandType.Text` SQL.
 - Deletes are soft deletes: set `Active = 0`, and normal reads (including views and JSON) exclude inactive rows.
-- Database errors are logged and re-thrown; do not return `null`, `0`, or empty results to hide failures.
+- Match existing namespaces, class names and the public synchronous contracts.
 
 ## Commands
 
@@ -29,16 +32,11 @@ Run from the repository root:
 dotnet restore .\SQLite3Repository.sln
 dotnet build .\SQLite3Repository.sln -c Debug
 dotnet test --project .\Regression.Test\Regression.Test.csproj -c Debug --no-build
-```
-
-Use `dotnet test` to run a focused class or test (xUnit v3 / Microsoft.Testing.Platform filter options):
-
-```powershell
 dotnet test --project .\Regression.Test\Regression.Test.csproj -c Debug --no-build --filter-class Regression.Test.QueryTests
 dotnet test --project .\Regression.Test\Regression.Test.csproj -c Debug --no-build --filter-method Regression.Test.TransactionTests.SaveTest
 ```
 
-[global.json](global.json) only opts `dotnet test` into Microsoft.Testing.Platform (required for xUnit v3 on the .NET 10 SDK); it does not pin an SDK. There is no repository-wide formatter/analyzer policy. Do not change target frameworks or dependency versions unless the task explicitly requires it.
+[global.json](global.json) only opts `dotnet test` into Microsoft.Testing.Platform; it does not pin an SDK. There is no repository-wide formatter/analyzer policy.
 
 ## Database and Tests
 
@@ -50,19 +48,12 @@ dotnet test --project .\Regression.Test\Regression.Test.csproj -c Debug --no-bui
 - `AddTest`, `UpdateTest`, `DeleteTest`, and `SaveTest` mutate seed records and fail on a rerun until the output database is restored. New tests should be rerunnable (roll back, or restore what they change).
 - Update [TestMatrix.md](Regression.Test/TestMatrix.md) when adding or removing repository behavior coverage.
 - [RunRegressionTest.ps1](RunRegressionTest.ps1) builds and runs the tests with `dotnet test`, using xUnit v3's built-in TRX report (`--report-xunit-trx`) to write `TestResults\TestResult.xml` for [XUnitSummary.ps1](XUnitSummary.ps1). Prefer direct `dotnet test` commands for focused runs.
+- Report database-dependent failures separately from compile/test regressions.
 
-## SQL and Safety
+## SQL
 
-- Use parameterized SQL; do not concatenate untrusted values into command text. Microsoft.Data.Sqlite needs `DBNull.Value`, not `null`, for NULL parameters.
+- Microsoft.Data.Sqlite needs `DBNull.Value`, not `null`, for NULL parameters.
 - Dates are INTEGER Unix seconds, set in SQL with `strftime('%s','now')` and read as UTC `DateTime` values.
 - Create, execute, and dispose commands and readers in their owning scope.
 - The unit of work uses one managed `SqliteTransaction` per instance on its `DBContext` connection, and repositories in that unit of work must share that `DBContext`. It is not concurrent-safe. Do not introduce parallel access to one repository, `DBContext`, or unit of work instance.
-
-## Editing Conventions
-
-- Keep changes narrowly scoped to the owning project and behavior.
-- Match existing C# namespaces, class names, public synchronous contracts, and repository-specific SQL patterns.
-- Add or update focused xUnit integration coverage for behavior changes.
-- Do not add packages or change project targets without user confirmation.
-- Verify changes with the smallest relevant build or test command; database-dependent failures should be reported separately from compile/test regressions.
 - Leave generated `bin/`, `obj/`, `TestResults/`, and `*.db3` artifacts untouched and untracked.
